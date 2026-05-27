@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FraudShield — Detection Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#080d1a;--bg2:#0d1525;--bg3:#111d33;--card:#0f1a2e;--card2:#142040;
+  --border:rgba(99,179,255,0.12);--border2:rgba(99,179,255,0.22);
+  --accent:#3b82f6;--accent2:#60a5fa;
+  --danger:#ef4444;--danger2:#f87171;
+  --warn:#f59e0b;--warn2:#fbbf24;
+  --success:#10b981;--success2:#34d399;
+  --purple:#a855f7;--purple2:#c084fc;
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;
+  --glow:rgba(59,130,246,0.15);--glow-danger:rgba(239,68,68,0.18);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:'Sora',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 50% -20%,rgba(59,130,246,0.07),transparent);pointer-events:none;z-index:0;}
+
+/* ——— SCROLLBAR ——— */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+
+/* ——— LOGIN ——— */
+#loginPage{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:var(--bg);}
+#loginPage::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 70% at 50% 50%,rgba(59,130,246,0.06),transparent);}
+.login-wrap{position:relative;z-index:1;text-align:center;}
+.login-logo{font-size:13px;font-weight:600;letter-spacing:3px;color:var(--accent);text-transform:uppercase;margin-bottom:32px;}
+.login-card{background:var(--card);border:1px solid var(--border2);border-radius:20px;padding:44px 40px;width:400px;box-shadow:0 0 60px rgba(59,130,246,0.08);}
+.login-card h2{font-size:26px;font-weight:700;margin-bottom:6px;}
+.login-card .sub{color:var(--text2);font-size:14px;margin-bottom:32px;}
+.inp{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:13px 16px;color:var(--text);font-family:'Sora',sans-serif;font-size:14px;margin-bottom:12px;outline:none;transition:border-color .2s;}
+.inp:focus{border-color:var(--accent);}
+.inp::placeholder{color:var(--text3);}
+.btn-main{width:100%;padding:14px;background:var(--accent);border:none;border-radius:10px;color:white;font-family:'Sora',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:background .2s,transform .1s;}
+.btn-main:hover{background:#2563eb;}
+.btn-main:active{transform:scale(0.98);}
+.or-divider{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--text3);font-size:13px;}
+.or-divider::before,.or-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.btn-google{width:100%;padding:13px;background:white;border:none;border-radius:10px;color:#1f2937;font-family:'Sora',sans-serif;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:background .2s;}
+.btn-google:hover{background:#f3f4f6;}
+.hint{margin-top:20px;color:var(--text3);font-size:12px;}
+.hint b{color:var(--accent2);}
+
+/* ——— VERIFY ——— */
+#verifyPage{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;background:var(--bg);}
+.verify-card{background:var(--card);border:1px solid var(--border2);border-radius:20px;padding:44px 40px;width:420px;text-align:center;box-shadow:0 0 60px rgba(59,130,246,0.08);}
+.verify-card h2{font-size:22px;font-weight:700;margin-bottom:8px;}
+.verify-card .sub{color:var(--text2);font-size:13px;margin-bottom:28px;}
+.opt-row{display:flex;gap:12px;margin-bottom:20px;}
+.opt-btn{flex:1;padding:14px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;color:var(--text2);font-family:'Sora',sans-serif;font-size:14px;cursor:pointer;transition:all .2s;}
+.opt-btn.selected{background:rgba(59,130,246,0.12);border-color:var(--accent);color:var(--accent2);}
+.recaptcha-box{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;margin-bottom:20px;font-size:14px;color:var(--text2);}
+.recaptcha-check{width:22px;height:22px;border:2px solid var(--border2);border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;}
+.recaptcha-check.done{background:var(--success);border-color:var(--success);color:white;font-weight:700;}
+
+/* ——— TOPBAR ——— */
+.topbar{position:sticky;top:0;z-index:100;background:rgba(8,13,26,0.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:0 28px;height:58px;display:flex;align-items:center;justify-content:space-between;}
+.tb-left{display:flex;align-items:center;gap:20px;}
+.logo-mark{font-size:16px;font-weight:700;color:white;letter-spacing:-0.5px;cursor:pointer;}
+.logo-mark span{color:var(--accent);}
+.tb-pill{background:var(--glow-danger);border:1px solid rgba(239,68,68,0.3);color:var(--danger2);font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;letter-spacing:.5px;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+.tb-right{display:flex;align-items:center;gap:12px;}
+.alert-btn{background:var(--glow-danger);border:1px solid rgba(239,68,68,0.25);color:var(--danger2);padding:7px 13px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Sora',sans-serif;transition:all .2s;}
+.alert-btn:hover{background:rgba(239,68,68,0.2);}
+.tb-notif{width:34px;height:34px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;font-size:16px;}
+.notif-dot{position:absolute;top:5px;right:5px;width:7px;height:7px;background:var(--danger);border-radius:50%;border:1.5px solid var(--bg);}
+.avatar{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),#8b5cf6);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:white;cursor:pointer;}
+
+/* ——— LAYOUT ——— */
+#dashboard{display:none;min-height:100vh;}
+.main-wrap{display:flex;}
+
+/* ——— SIDEBAR ——— */
+.sidebar{width:230px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);min-height:calc(100vh - 58px);padding:20px 14px;display:flex;flex-direction:column;}
+.sb-section{margin-bottom:22px;}
+.sb-label{font-size:10px;font-weight:600;letter-spacing:2px;color:var(--text3);text-transform:uppercase;padding:0 10px;margin-bottom:8px;}
+.sb-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;cursor:pointer;color:var(--text2);font-size:13px;font-weight:500;transition:all .18s;margin-bottom:2px;position:relative;}
+.sb-item:hover{background:var(--bg3);color:var(--text);}
+.sb-item.active{background:rgba(59,130,246,0.13);color:var(--accent2);}
+.sb-item.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:60%;background:var(--accent);border-radius:3px;}
+.sb-icon{font-size:15px;width:20px;text-align:center;}
+.sb-badge{margin-left:auto;background:var(--danger);color:white;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;min-width:20px;text-align:center;}
+.sb-badge.warn{background:var(--warn);}
+.sb-badge.green{background:var(--success);}
+
+/* ——— CONTENT AREA ——— */
+.content{flex:1;padding:28px 30px;min-width:0;overflow-y:auto;}
+
+/* PAGE — show/hide */
+.page{display:none;}
+.page.active{display:block;animation:fadeIn .25s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ——— PAGE HEADER ——— */
+.pg-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:26px;}
+.pg-title{font-size:21px;font-weight:700;}
+.pg-sub{color:var(--text2);font-size:13px;margin-top:4px;}
+.pg-actions{display:flex;gap:10px;flex-shrink:0;}
+.btn-sm{padding:8px 16px;border-radius:8px;font-family:'Sora',sans-serif;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .2s;}
+.btn-outline{background:transparent;border:1px solid var(--border2);color:var(--text2);}
+.btn-outline:hover{background:var(--bg3);color:var(--text);}
+.btn-danger{background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:var(--danger2);}
+.btn-danger:hover{background:rgba(239,68,68,0.25);}
+.btn-primary{background:var(--accent);border:1px solid var(--accent);color:white;}
+.btn-primary:hover{background:#2563eb;}
+.btn-success{background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.3);color:var(--success2);}
+
+/* ——— STATS GRID ——— */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 20px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;}
+.stat-card:hover{border-color:var(--border2);transform:translateY(-1px);}
+.stat-card::after{content:'';position:absolute;top:0;right:0;width:90px;height:90px;border-radius:50%;transform:translate(35%,-35%);}
+.stat-card.blue::after{background:var(--accent);opacity:.1;}
+.stat-card.red::after{background:var(--danger);opacity:.12;}
+.stat-card.warn::after{background:var(--warn);opacity:.12;}
+.stat-card.green::after{background:var(--success);opacity:.1;}
+.stat-card.purple::after{background:var(--purple);opacity:.1;}
+.stat-label{font-size:11px;color:var(--text3);font-weight:500;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.stat-value{font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:-1px;}
+.stat-card.blue .stat-value{color:var(--accent2);}
+.stat-card.red .stat-value{color:var(--danger2);}
+.stat-card.warn .stat-value{color:var(--warn2);}
+.stat-card.green .stat-value{color:var(--success2);}
+.stat-card.purple .stat-value{color:var(--purple2);}
+.stat-change{font-size:11px;margin-top:6px;color:var(--text3);}
+.up{color:var(--success2);}
+.dn{color:var(--danger2);}
+
+/* ——— CHARTS ROW ——— */
+.charts-row{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-bottom:22px;}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;}
+.chart-title{font-size:14px;font-weight:600;margin-bottom:3px;}
+.chart-sub{font-size:11px;color:var(--text3);margin-bottom:16px;}
+
+/* ——— TABLE ——— */
+.table-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:22px;}
+.tc-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+.tc-title{font-size:14px;font-weight:600;}
+.tc-filter{display:flex;gap:6px;flex-wrap:wrap;}
+.filter-pill{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text3);font-family:'Sora',sans-serif;transition:all .2s;}
+.filter-pill.active,.filter-pill:hover{background:rgba(59,130,246,0.13);border-color:var(--accent);color:var(--accent2);}
+table{width:100%;border-collapse:collapse;}
+thead th{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);}
+tbody td{padding:12px 12px;font-size:13px;border-bottom:1px solid rgba(99,179,255,0.05);}
+tbody tr{transition:background .15s;cursor:default;}
+tbody tr:hover{background:rgba(59,130,246,0.05);}
+tbody tr:last-child td{border-bottom:none;}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap;}
+.badge.high{background:rgba(239,68,68,0.15);color:var(--danger2);}
+.badge.med{background:rgba(245,158,11,0.15);color:var(--warn2);}
+.badge.low{background:rgba(16,185,129,0.12);color:var(--success2);}
+.badge.blocked{background:rgba(239,68,68,0.12);color:var(--danger2);}
+.badge.pending{background:rgba(245,158,11,0.12);color:var(--warn2);}
+.badge.cleared{background:rgba(16,185,129,0.1);color:var(--success2);}
+.badge.investigating{background:rgba(168,85,247,0.12);color:var(--purple2);}
+.app-icon{display:inline-flex;align-items:center;gap:8px;font-size:13px;}
+.app-dot{width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;}
+.dot-wa{background:#25D366;color:white;}
+.dot-pt{background:#002970;color:#00BAF2;}
+.dot-pp{background:#5f259f;color:white;}
+.dot-gpay{background:#1a73e8;color:white;}
+.dot-ig{background:linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);color:white;}
+.dot-sc{background:#FFFC00;color:#333;}
+.dot-fb{background:#1877f2;color:white;}
+.dot-tg{background:#229ED9;color:white;}
+.mono{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text2);}
+
+/* ——— BOTTOM ROW ——— */
+.bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.mini-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;}
+
+/* ——— ALERT DETAIL MODAL ——— */
+#alertModal{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;}
+#alertModal.show{display:flex;}
+.modal-card{background:var(--card2);border:1px solid var(--border2);border-radius:18px;padding:32px;width:560px;max-width:95vw;max-height:90vh;overflow-y:auto;animation:popIn .25s ease;}
+@keyframes popIn{from{transform:scale(.95);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;}
+.modal-title{font-size:18px;font-weight:700;}
+.modal-close{background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text2);cursor:pointer;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;transition:all .2s;}
+.modal-close:hover{background:var(--bg2);color:var(--text);}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;}
+.modal-field{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;}
+.mf-label{font-size:10px;color:var(--text3);font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;}
+.mf-value{font-size:14px;font-weight:600;font-family:'JetBrains Mono',monospace;}
+.modal-actions{display:flex;gap:10px;margin-top:20px;}
+.modal-actions .btn-sm{flex:1;text-align:center;padding:12px;}
+
+/* ——— ALERTS PAGE ——— */
+.platform-tabs{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap;}
+.plat-tab{display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:10px;background:var(--card);border:1px solid var(--border);cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);transition:all .2s;}
+.plat-tab:hover{border-color:var(--border2);color:var(--text);}
+.plat-tab.active{border-color:var(--accent);background:rgba(59,130,246,0.1);color:var(--accent2);}
+.plat-tab .pt-count{background:var(--danger);color:white;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;}
+.alert-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;}
+.alert-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;cursor:pointer;transition:all .2s;}
+.alert-item:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.2);}
+.alert-item.high-risk{border-left:3px solid var(--danger);}
+.alert-item.med-risk{border-left:3px solid var(--warn);}
+.alert-item.low-risk{border-left:3px solid var(--success);}
+.ai-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.ai-platform{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;}
+.ai-time{font-size:11px;color:var(--text3);}
+.ai-title{font-size:14px;font-weight:600;margin-bottom:6px;}
+.ai-desc{font-size:12px;color:var(--text2);line-height:1.5;}
+.ai-footer{display:flex;align-items:center;justify-content:space-between;margin-top:12px;}
+.ai-amount{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:var(--danger2);}
+
+/* ——— ANALYTICS PAGE ——— */
+.analytics-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px;}
+.metric-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;}
+.mc-label{font-size:11px;color:var(--text3);font-weight:600;letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px;}
+.mc-value{font-size:32px;font-weight:700;font-family:'JetBrains Mono',monospace;margin-bottom:6px;}
+.mc-bar{height:4px;background:var(--bg3);border-radius:4px;overflow:hidden;}
+.mc-bar-fill{height:4px;border-radius:4px;transition:width 1s ease;}
+.report-section{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;margin-bottom:18px;}
+.rs-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.rs-title{font-size:15px;font-weight:600;}
+.trend-table{width:100%;border-collapse:collapse;}
+.trend-table th{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;padding:8px 14px;text-align:left;border-bottom:1px solid var(--border);}
+.trend-table td{padding:11px 14px;font-size:13px;border-bottom:1px solid rgba(99,179,255,0.05);}
+.trend-table tr:last-child td{border-bottom:none;}
+.trend-table tr:hover td{background:rgba(59,130,246,0.04);}
+.spark{display:flex;align-items:flex-end;gap:2px;height:30px;}
+.spark-bar{width:6px;border-radius:2px;flex-shrink:0;}
+
+/* ——— SETTINGS PAGE ——— */
+.settings-layout{display:grid;grid-template-columns:220px 1fr;gap:18px;min-height:600px;}
+.settings-nav{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;}
+.sn-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;color:var(--text2);font-size:13px;font-weight:500;transition:all .18s;margin-bottom:2px;}
+.sn-item:hover{background:var(--bg3);color:var(--text);}
+.sn-item.active{background:rgba(59,130,246,0.13);color:var(--accent2);}
+.settings-panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:28px;}
+.sp-section{margin-bottom:32px;}
+.sp-title{font-size:16px;font-weight:700;margin-bottom:4px;}
+.sp-sub{font-size:13px;color:var(--text2);margin-bottom:20px;}
+.sp-divider{border:none;border-top:1px solid var(--border);margin:24px 0;}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid rgba(99,179,255,0.06);}
+.setting-row:last-child{border-bottom:none;}
+.sr-left{}
+.sr-label{font-size:14px;font-weight:600;margin-bottom:3px;}
+.sr-desc{font-size:12px;color:var(--text3);}
+/* Toggle switch */
+.toggle{width:44px;height:24px;background:var(--bg3);border:1px solid var(--border2);border-radius:14px;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0;}
+.toggle.on{background:var(--accent);}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;background:white;border-radius:50%;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3);}
+.toggle.on::after{transform:translateX(20px);}
+
+/* 2FA Section */
+.twofa-steps{display:flex;flex-direction:column;gap:16px;margin-top:16px;}
+.twofa-step{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:18px;display:flex;gap:16px;align-items:flex-start;}
+.step-num{width:32px;height:32px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:white;flex-shrink:0;}
+.step-num.done{background:var(--success);}
+.step-num.locked{background:var(--bg2);border:1px solid var(--border2);color:var(--text3);}
+.step-body{}
+.step-title{font-size:13px;font-weight:600;margin-bottom:4px;}
+.step-desc{font-size:12px;color:var(--text3);}
+.step-action{margin-top:10px;}
+.btn-xs{padding:7px 14px;border-radius:7px;font-family:'Sora',sans-serif;font-size:12px;font-weight:600;cursor:pointer;border:none;background:var(--accent);color:white;transition:all .2s;}
+.btn-xs:hover{background:#2563eb;}
+.btn-xs.disabled{background:var(--bg2);color:var(--text3);cursor:not-allowed;border:1px solid var(--border);}
+
+/* OTP Input row */
+.otp-row{display:flex;gap:8px;margin-top:10px;}
+.otp-inp{width:44px;height:48px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;text-align:center;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:600;outline:none;transition:border-color .2s;}
+.otp-inp:focus{border-color:var(--accent);}
+
+/* Software section */
+.software-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:16px;}
+.sw-card{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;align-items:center;gap:14px;}
+.sw-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.sw-info{}
+.sw-name{font-size:13px;font-weight:600;margin-bottom:3px;}
+.sw-version{font-size:11px;color:var(--text3);}
+.sw-status{display:flex;align-items:center;gap:5px;font-size:11px;margin-top:4px;}
+.sw-dot{width:6px;height:6px;border-radius:50%;}
+
+/* ——— LIVE FEED PAGE ——— */
+.feed-wrap{display:flex;flex-direction:column;gap:10px;}
+.feed-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;display:flex;align-items:center;gap:16px;transition:all .2s;animation:slideDown .35s ease;}
+@keyframes slideDown{from{transform:translateY(-20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.fi-platform{flex-shrink:0;}
+.fi-body{flex:1;}
+.fi-title{font-size:13px;font-weight:600;margin-bottom:3px;}
+.fi-desc{font-size:12px;color:var(--text2);}
+.fi-right{text-align:right;flex-shrink:0;}
+.fi-amount{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;}
+.fi-time{font-size:11px;color:var(--text3);margin-top:3px;}
+
+/* ——— TOAST ——— */
+.toast-container{position:fixed;top:68px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.toast{background:var(--card2);border:1px solid rgba(239,68,68,0.4);border-radius:12px;padding:14px 18px;width:330px;pointer-events:all;animation:slideIn .3s ease;box-shadow:0 4px 24px rgba(0,0,0,0.3);}
+.toast.warn{border-color:rgba(245,158,11,0.4);}
+.toast.success{border-color:rgba(16,185,129,0.4);}
+@keyframes slideIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes slideOut{from{transform:translateX(0);opacity:1}to{transform:translateX(110%);opacity:0}}
+.toast-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;}
+.toast-title{font-size:13px;font-weight:600;color:var(--danger2);}
+.toast.warn .toast-title{color:var(--warn2);}
+.toast.success .toast-title{color:var(--success2);}
+.toast-close{background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px;line-height:1;padding:0;}
+.toast-body{font-size:12px;color:var(--text2);line-height:1.4;}
+.toast-time{font-size:10px;color:var(--text3);margin-top:5px;}
+
+/* ——— FOOTER ——— */
+footer{background:var(--bg2);border-top:1px solid var(--border);padding:14px 28px;font-size:12px;color:var(--text3);display:flex;align-items:center;justify-content:space-between;}
+.ft-status{display:flex;align-items:center;gap:6px;}
+.ft-dot{width:6px;height:6px;border-radius:50%;background:var(--success);animation:pulse 2s infinite;}
+
+/* ——— RESPONSIVE ——— */
+@media(max-width:1000px){
+  .stats-grid{grid-template-columns:repeat(2,1fr);}
+  .charts-row{grid-template-columns:1fr;}
+  .analytics-grid{grid-template-columns:repeat(2,1fr);}
+  .settings-layout{grid-template-columns:1fr;}
+}
+@media(max-width:768px){
+  .sidebar{display:none;}
+  .bottom-row{grid-template-columns:1fr;}
+  .modal-grid{grid-template-columns:1fr;}
+  .software-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ALERT DETAIL MODAL -->
+<div id="alertModal">
+  <div class="modal-card" id="modalContent"></div>
+</div>
+
+<!-- ═══════════ LOGIN ═══════════ -->
+<div id="loginPage">
+  <div class="login-wrap">
+    <div class="login-logo">◈ FraudShield</div>
+    <div class="login-card">
+      <h2>Welcome back</h2>
+      <div class="sub">Sign in to your fraud detection console</div>
+      <input class="inp" id="username" type="text" placeholder="Username" onkeydown="if(event.key==='Enter')checkLogin()">
+      <input class="inp" id="password" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')checkLogin()">
+      <button class="btn-main" onclick="checkLogin()">Sign in</button>
+      <div class="or-divider">or</div>
+      <button class="btn-google" onclick="googleLogin()">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Continue with Google
+      </button>
+      <div class="hint">Demo: <b>golu</b> / <b>golu@123</b></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ VERIFY ═══════════ -->
+<div id="verifyPage">
+  <div class="verify-card">
+    <h2>🔐 Security Check</h2>
+    <div class="sub">Confirm your identity to access the fraud console</div>
+    <div class="recaptcha-box">
+      <div class="recaptcha-check" id="captchaCheck" onclick="toggleCaptcha()"></div>
+      <span>I'm not a robot</span>
+      <svg style="margin-left:auto;width:30px;opacity:.4" viewBox="0 0 64 64" fill="none"><path d="M32 8C18.7 8 8 18.7 8 32s10.7 24 24 24 24-10.7 24-24S45.3 8 32 8zm0 4c5.6 0 10.7 2.1 14.6 5.5L13.5 46.6C10.1 42.7 8 37.6 8 32c0-13.3 10.7-24 24-24zm0 40c-5.6 0-10.7-2.1-14.6-5.5l33.1-33.1C53.9 17.3 56 22.4 56 28c0 13.3-10.7 24-24 24z" fill="#3b82f6"/></svg>
+    </div>
+    <div class="opt-row">
+      <button class="opt-btn" id="btnHuman" onclick="selectType('human')">👤 Human</button>
+      <button class="opt-btn" id="btnRobot" onclick="selectType('robot')">🤖 Robot</button>
+    </div>
+    <button class="btn-main" onclick="verifyUser()">Access Dashboard</button>
+  </div>
+</div>
+
+<!-- ═══════════ DASHBOARD ═══════════ -->
+<div id="dashboard">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="tb-left">
+      <div class="logo-mark" onclick="navTo('dash')">Fraud<span>Shield</span></div>
+      <div class="tb-pill">● LIVE</div>
+    </div>
+    <div class="tb-right">
+      <button class="alert-btn" onclick="triggerAlert()">⚠ Simulate Alert</button>
+      <div class="tb-notif" onclick="navTo('alerts')">🔔<div class="notif-dot"></div></div>
+      <div class="avatar" title="Golu — Fraud Analyst">G</div>
+    </div>
+  </div>
+
+  <div class="main-wrap">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sb-section">
+        <div class="sb-label">Overview</div>
+        <div class="sb-item active" data-page="dash" onclick="navTo('dash')"><span class="sb-icon">⊞</span> Dashboard</div>
+        <div class="sb-item" data-page="analytics" onclick="navTo('analytics')"><span class="sb-icon">◈</span> Analytics</div>
+        <div class="sb-item" data-page="livefeed" onclick="navTo('livefeed')"><span class="sb-icon">◉</span> Live Feed</div>
+      </div>
+      <div class="sb-section">
+        <div class="sb-label">Detection</div>
+        <div class="sb-item" data-page="alerts" onclick="navTo('alerts')"><span class="sb-icon">⚠</span> Fraud Alerts <span class="sb-badge" id="sbBadgeAlerts">9</span></div>
+        <div class="sb-item" data-page="blocked" onclick="navTo('blocked')"><span class="sb-icon">⛔</span> Blocked Cases <span class="sb-badge green" id="sbBadgeBlocked">947</span></div>
+        <div class="sb-item" data-page="pending" onclick="navTo('pending')"><span class="sb-icon">⌛</span> Pending Review <span class="sb-badge warn" id="sbBadgePending">37</span></div>
+      </div>
+      <div class="sb-section">
+        <div class="sb-label">Platforms</div>
+        <div class="sb-item" data-page="alerts" onclick="navTo('alerts');filterPlatform('WhatsApp')"><span class="sb-icon" style="color:#25D366">✆</span> WhatsApp</div>
+        <div class="sb-item" data-page="alerts" onclick="navTo('alerts');filterPlatform('Paytm')"><span class="sb-icon" style="color:#00BAF2">₹</span> Paytm</div>
+        <div class="sb-item" data-page="alerts" onclick="navTo('alerts');filterPlatform('PhonePe')"><span class="sb-icon" style="color:#a855f7">P</span> PhonePe</div>
+        <div class="sb-item" data-page="alerts" onclick="navTo('alerts');filterPlatform('GPay')"><span class="sb-icon" style="color:#1a73e8">G</span> Google Pay</div>
+        <div class="sb-item" data-page="alerts" onclick="navTo('alerts');filterPlatform('Instagram')"><span class="sb-icon" style="color:#e1306c">📷</span> Instagram</div>
+        <div class="sb-item" data-page="alerts" onclick="navTo('alerts');filterPlatform('Snapchat')"><span class="sb-icon" style="color:#FFFC00">👻</span> Snapchat</div>
+      </div>
+      <div class="sb-section" style="margin-top:auto;">
+        <div class="sb-label">System</div>
+        <div class="sb-item" data-page="settings" onclick="navTo('settings')"><span class="sb-icon">⚙</span> Settings</div>
+        <div class="sb-item" onclick="logout()"><span class="sb-icon">↩</span> Logout</div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content" id="mainContent">
+
+      <!-- ████ PAGE: DASHBOARD ████ -->
+      <div class="page active" id="page-dash">
+        <div class="pg-header">
+          <div>
+            <div class="pg-title">Fraud Detection Dashboard</div>
+            <div class="pg-sub" id="liveTime">Loading…</div>
+          </div>
+          <div class="pg-actions">
+            <button class="btn-sm btn-outline">↓ Export</button>
+            <button class="btn-sm btn-danger" onclick="triggerAlert()">⚠ New Alert</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card blue">
+            <div class="stat-label">📊 Total Cases</div>
+            <div class="stat-value" id="totalCases">1,284</div>
+            <div class="stat-change"><span class="up">↑ 12%</span> vs last week</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-label">🚫 Blocked Frauds</div>
+            <div class="stat-value" id="blocked">947</div>
+            <div class="stat-change"><span class="up">↑ 8%</span> blocked this week</div>
+          </div>
+          <div class="stat-card warn">
+            <div class="stat-label">⏳ Pending Review</div>
+            <div class="stat-value" id="pending">37</div>
+            <div class="stat-change"><span class="dn">↑ 3</span> in last hour</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-label">✅ Detection Rate</div>
+            <div class="stat-value">93.7%</div>
+            <div class="stat-change"><span class="up">↑ 2.1%</span> vs last month</div>
+          </div>
+        </div>
+
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-title">Fraud Attempts — 7-Day Trend</div>
+            <div class="chart-sub">WhatsApp · Paytm · PhonePe · Google Pay · Instagram · Snapchat</div>
+            <div style="position:relative;height:210px;">
+              <canvas id="trendChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Platform Distribution</div>
+            <div class="chart-sub">Fraud source breakdown</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+              <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text2);"><span style="width:8px;height:8px;border-radius:2px;background:#25D366;display:inline-block;"></span>WA 32%</span>
+              <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text2);"><span style="width:8px;height:8px;border-radius:2px;background:#00BAF2;display:inline-block;"></span>Paytm 22%</span>
+              <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text2);"><span style="width:8px;height:8px;border-radius:2px;background:#a855f7;display:inline-block;"></span>PP 18%</span>
+              <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text2);"><span style="width:8px;height:8px;border-radius:2px;background:#1a73e8;display:inline-block;"></span>GPay 12%</span>
+              <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text2);"><span style="width:8px;height:8px;border-radius:2px;background:#e1306c;display:inline-block;"></span>IG 10%</span>
+              <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text2);"><span style="width:8px;height:8px;border-radius:2px;background:#FFFC00;display:inline-block;"></span>SC 6%</span>
+            </div>
+            <div style="position:relative;height:170px;">
+              <canvas id="pieChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="tc-header">
+            <div class="tc-title">Recent Fraud Alerts</div>
+            <div class="tc-filter">
+              <button class="filter-pill active" onclick="filterTable('all',this)">All</button>
+              <button class="filter-pill" onclick="filterTable('high',this)">High Risk</button>
+              <button class="filter-pill" onclick="filterTable('blocked',this)">Blocked</button>
+              <button class="filter-pill" onclick="filterTable('pending',this)">Pending</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>Case ID</th><th>Platform</th><th>Type</th><th>Amount</th><th>Risk</th><th>Status</th><th>Time</th><th>Action</th></tr></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="bottom-row">
+          <div class="mini-card">
+            <div class="chart-title" style="margin-bottom:14px;">Fraud Type Breakdown</div>
+            <div style="position:relative;height:175px;"><canvas id="barChart"></canvas></div>
+          </div>
+          <div class="mini-card">
+            <div class="chart-title" style="margin-bottom:14px;">Real-Time Risk Score</div>
+            <div style="display:flex;flex-direction:column;gap:10px;" id="riskList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ████ PAGE: ALERTS ████ -->
+      <div class="page" id="page-alerts">
+        <div class="pg-header">
+          <div>
+            <div class="pg-title">🚨 Fraud Alerts</div>
+            <div class="pg-sub">All active alerts across platforms — click any card to view details</div>
+          </div>
+          <div class="pg-actions">
+            <button class="btn-sm btn-outline" onclick="markAllRead()">✓ Mark All Read</button>
+            <button class="btn-sm btn-danger" onclick="triggerAlert()">⚠ New Alert</button>
+          </div>
+        </div>
+        <div class="platform-tabs" id="platformTabs">
+          <div class="plat-tab active" data-plat="All" onclick="filterPlatformTab(this,'All')">All Platforms <span class="pt-count" id="allCount">9</span></div>
+          <div class="plat-tab" data-plat="WhatsApp" onclick="filterPlatformTab(this,'WhatsApp')"><div class="app-dot dot-wa" style="width:18px;height:18px;font-size:9px;">WA</div>WhatsApp</div>
+          <div class="plat-tab" data-plat="Paytm" onclick="filterPlatformTab(this,'Paytm')"><div class="app-dot dot-pt" style="width:18px;height:18px;font-size:9px;">PT</div>Paytm</div>
+          <div class="plat-tab" data-plat="PhonePe" onclick="filterPlatformTab(this,'PhonePe')"><div class="app-dot dot-pp" style="width:18px;height:18px;font-size:9px;">PP</div>PhonePe</div>
+          <div class="plat-tab" data-plat="GPay" onclick="filterPlatformTab(this,'GPay')"><div class="app-dot dot-gpay" style="width:18px;height:18px;font-size:9px;">G$</div>GPay</div>
+          <div class="plat-tab" data-plat="Instagram" onclick="filterPlatformTab(this,'Instagram')"><div class="app-dot dot-ig" style="width:18px;height:18px;font-size:9px;">IG</div>Instagram</div>
+          <div class="plat-tab" data-plat="Snapchat" onclick="filterPlatformTab(this,'Snapchat')"><div class="app-dot dot-sc" style="width:18px;height:18px;font-size:9px;">SC</div>Snapchat</div>
+        </div>
+        <div class="alert-grid" id="alertGrid"></div>
+      </div>
+
+      <!-- ████ PAGE: ANALYTICS ████ -->
+      <div class="page" id="page-analytics">
+        <div class="pg-header">
+          <div>
+            <div class="pg-title">📊 Analytics Report</div>
+            <div class="pg-sub" id="analyticsDate">Generating report…</div>
+          </div>
+          <div class="pg-actions">
+            <button class="btn-sm btn-outline">↓ Export PDF</button>
+            <button class="btn-sm btn-primary">↻ Refresh</button>
+          </div>
+        </div>
+
+        <div class="analytics-grid">
+          <div class="metric-card">
+            <div class="mc-label">Total Fraud Prevented</div>
+            <div class="mc-value" style="color:var(--success2)">₹4.2Cr</div>
+            <div class="mc-bar"><div class="mc-bar-fill" style="width:84%;background:var(--success2)"></div></div>
+            <div style="font-size:11px;color:var(--text3);margin-top:6px;"><span class="up">↑ 18%</span> this month</div>
+          </div>
+          <div class="metric-card">
+            <div class="mc-label">Cases Resolved</div>
+            <div class="mc-value" style="color:var(--accent2)">1,147</div>
+            <div class="mc-bar"><div class="mc-bar-fill" style="width:89%;background:var(--accent2)"></div></div>
+            <div style="font-size:11px;color:var(--text3);margin-top:6px;"><span class="up">↑ 89%</span> resolution rate</div>
+          </div>
+          <div class="metric-card">
+            <div class="mc-label">Avg. Response Time</div>
+            <div class="mc-value" style="color:var(--warn2)">2.4s</div>
+            <div class="mc-bar"><div class="mc-bar-fill" style="width:65%;background:var(--warn2)"></div></div>
+            <div style="font-size:11px;color:var(--text3);margin-top:6px;"><span class="up">↓ 0.3s</span> faster than last week</div>
+          </div>
+          <div class="metric-card">
+            <div class="mc-label">False Positive Rate</div>
+            <div class="mc-value" style="color:var(--danger2)">2.1%</div>
+            <div class="mc-bar"><div class="mc-bar-fill" style="width:21%;background:var(--danger2)"></div></div>
+            <div style="font-size:11px;color:var(--text3);margin-top:6px;"><span class="up">↓ 0.4%</span> vs last month</div>
+          </div>
+          <div class="metric-card">
+            <div class="mc-label">AI Confidence Score</div>
+            <div class="mc-value" style="color:var(--purple2)">96.8%</div>
+            <div class="mc-bar"><div class="mc-bar-fill" style="width:97%;background:var(--purple2)"></div></div>
+            <div style="font-size:11px;color:var(--text3);margin-top:6px;"><span class="up">↑ 1.2%</span> model improved</div>
+          </div>
+          <div class="metric-card">
+            <div class="mc-label">Users Protected</div>
+            <div class="mc-value" style="color:var(--success2)">28,401</div>
+            <div class="mc-bar"><div class="mc-bar-fill" style="width:74%;background:var(--success2)"></div></div>
+            <div style="font-size:11px;color:var(--text3);margin-top:6px;"><span class="up">↑ 2,100</span> new this week</div>
+          </div>
+        </div>
+
+        <div class="report-section">
+          <div class="rs-head">
+            <div class="rs-title">Platform-wise Fraud Report</div>
+            <button class="btn-sm btn-outline" style="font-size:11px;">Last 30 days</button>
+          </div>
+          <div style="position:relative;height:240px;"><canvas id="analyticsBarChart"></canvas></div>
+        </div>
+
+        <div class="report-section">
+          <div class="rs-head">
+            <div class="rs-title">Weekly Fraud Trend — All Platforms</div>
+          </div>
+          <table class="trend-table">
+            <thead><tr><th>Platform</th><th>Cases</th><th>Blocked</th><th>Pending</th><th>Amount at Risk</th><th>7-Day Trend</th></tr></thead>
+            <tbody>
+              <tr><td><div class="app-icon"><div class="app-dot dot-wa">WA</div>WhatsApp</div></td><td class="mono">412</td><td><span class="badge cleared">341</span></td><td><span class="badge pending">71</span></td><td class="mono" style="color:var(--danger2)">₹18.4L</td><td><div class="spark" id="sparkWA"></div></td></tr>
+              <tr><td><div class="app-icon"><div class="app-dot dot-pt">PT</div>Paytm</div></td><td class="mono">287</td><td><span class="badge cleared">241</span></td><td><span class="badge pending">46</span></td><td class="mono" style="color:var(--danger2)">₹12.1L</td><td><div class="spark" id="sparkPT"></div></td></tr>
+              <tr><td><div class="app-icon"><div class="app-dot dot-pp">PP</div>PhonePe</div></td><td class="mono">231</td><td><span class="badge cleared">198</span></td><td><span class="badge pending">33</span></td><td class="mono" style="color:var(--danger2)">₹9.7L</td><td><div class="spark" id="sparkPP"></div></td></tr>
+              <tr><td><div class="app-icon"><div class="app-dot dot-gpay">G$</div>Google Pay</div></td><td class="mono">148</td><td><span class="badge cleared">130</span></td><td><span class="badge pending">18</span></td><td class="mono" style="color:var(--danger2)">₹6.3L</td><td><div class="spark" id="sparkGP"></div></td></tr>
+              <tr><td><div class="app-icon"><div class="app-dot dot-ig">IG</div>Instagram</div></td><td class="mono">124</td><td><span class="badge cleared">98</span></td><td><span class="badge pending">26</span></td><td class="mono" style="color:var(--warn2)">₹4.9L</td><td><div class="spark" id="sparkIG"></div></td></tr>
+              <tr><td><div class="app-icon"><div class="app-dot dot-sc">SC</div>Snapchat</div></td><td class="mono">82</td><td><span class="badge cleared">62</span></td><td><span class="badge pending">20</span></td><td class="mono" style="color:var(--warn2)">₹2.8L</td><td><div class="spark" id="sparkSC"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="bottom-row">
+          <div class="mini-card">
+            <div class="chart-title" style="margin-bottom:14px;">Fraud Type Distribution</div>
+            <div style="position:relative;height:200px;"><canvas id="analyticsDonut"></canvas></div>
+          </div>
+          <div class="mini-card">
+            <div class="chart-title" style="margin-bottom:14px;">Hourly Activity Heatmap</div>
+            <div id="heatmap" style="display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:8px;"></div>
+            <div style="font-size:11px;color:var(--text3);margin-top:10px;">Fraud attempts by hour (last 24h) — darker = higher risk</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ████ PAGE: LIVE FEED ████ -->
+      <div class="page" id="page-livefeed">
+        <div class="pg-header">
+          <div>
+            <div class="pg-title">◉ Live Fraud Feed</div>
+            <div class="pg-sub">Real-time transaction monitoring — auto-refreshes every 3s</div>
+          </div>
+          <div class="pg-actions">
+            <button class="btn-sm btn-outline" id="pauseBtn" onclick="toggleFeedPause()">⏸ Pause</button>
+          </div>
+        </div>
+        <div class="feed-wrap" id="liveFeedWrap"></div>
+      </div>
+
+      <!-- ████ PAGE: BLOCKED ████ -->
+      <div class="page" id="page-blocked">
+        <div class="pg-header">
+          <div><div class="pg-title">⛔ Blocked Cases</div><div class="pg-sub">Successfully intercepted fraud attempts</div></div>
+          <div class="pg-actions"><button class="btn-sm btn-outline">↓ Export</button></div>
+        </div>
+        <div class="table-card">
+          <div class="tc-header"><div class="tc-title">All Blocked Cases</div></div>
+          <table>
+            <thead><tr><th>Case ID</th><th>Platform</th><th>Type</th><th>Amount Saved</th><th>Method</th><th>Blocked At</th></tr></thead>
+            <tbody id="blockedTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ████ PAGE: PENDING ████ -->
+      <div class="page" id="page-pending">
+        <div class="pg-header">
+          <div><div class="pg-title">⌛ Pending Review</div><div class="pg-sub">Cases awaiting analyst review</div></div>
+          <div class="pg-actions">
+            <button class="btn-sm btn-success">✓ Approve All</button>
+            <button class="btn-sm btn-danger">✗ Reject All</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="tc-header"><div class="tc-title">Pending Cases <span class="sb-badge warn" id="pendingCount" style="font-size:12px;padding:3px 8px;">37</span></div></div>
+          <table>
+            <thead><tr><th>Case ID</th><th>Platform</th><th>Type</th><th>Amount</th><th>Risk Score</th><th>Submitted</th><th>Action</th></tr></thead>
+            <tbody id="pendingTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ████ PAGE: SETTINGS ████ -->
+      <div class="page" id="page-settings">
+        <div class="pg-header">
+          <div><div class="pg-title">⚙ Settings</div><div class="pg-sub">Manage your account, security, and system preferences</div></div>
+        </div>
+        <div class="settings-layout">
+          <div class="settings-nav">
+            <div class="sn-item active" onclick="switchSettingsTab(this,'s-security')">🔐 Security</div>
+            <div class="sn-item" onclick="switchSettingsTab(this,'s-2fa')">📱 2-Step Verification</div>
+            <div class="sn-item" onclick="switchSettingsTab(this,'s-notif')">🔔 Notifications</div>
+            <div class="sn-item" onclick="switchSettingsTab(this,'s-software')">💿 Software</div>
+            <div class="sn-item" onclick="switchSettingsTab(this,'s-profile')">👤 Profile</div>
+            <div class="sn-item" onclick="switchSettingsTab(this,'s-api')">⚡ API Keys</div>
+          </div>
+          <div class="settings-panel">
+
+            <!-- Security -->
+            <div id="s-security" class="sp-section">
+              <div class="sp-title">🔐 Security Settings</div>
+              <div class="sp-sub">Manage your account security and access controls</div>
+              <div class="setting-row">
+                <div class="sr-left"><div class="sr-label">Login Alerts</div><div class="sr-desc">Get notified on every new login attempt</div></div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="setting-row">
+                <div class="sr-left"><div class="sr-label">Suspicious Activity Detection</div><div class="sr-desc">Auto-lock account on unusual login patterns</div></div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="setting-row">
+                <div class="sr-left"><div class="sr-label">Session Timeout</div><div class="sr-desc">Auto logout after 30 minutes of inactivity</div></div>
+                <div class="toggle" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="setting-row">
+                <div class="sr-left"><div class="sr-label">IP Whitelisting</div><div class="sr-desc">Restrict access to known IP addresses only</div></div>
+                <div class="toggle" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="setting-row">
+                <div class="sr-left"><div class="sr-label">Audit Log</div><div class="sr-desc">Record all admin actions for compliance</div></div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <hr class="sp-divider">
+              <button class="btn-sm btn-danger" style="margin-top:0;" onclick="showToast('Security','All active sessions have been terminated','success')">🚪 End All Active Sessions</button>
+            </div>
+
+            <!-- 2-Step Verification -->
+            <div id="s-2fa" class="sp-section" style="display:none;">
+              <div class="sp-title">📱 Two-Step Verification</div>
+              <div class="sp-sub">Add an extra layer of security to your account. Enabled 2FA means you'll need your phone to login.</div>
+              <div class="setting-row" style="margin-bottom:16px;">
+                <div class="sr-left"><div class="sr-label">2FA Status</div><div class="sr-desc">Currently <span id="tfaStatus" style="color:var(--danger2)">Disabled</span></div></div>
+                <div class="toggle" id="tfaToggle" onclick="toggle2FA()"></div>
+              </div>
+              <div class="twofa-steps" id="tfaSteps">
+                <div class="twofa-step">
+                  <div class="step-num" id="step1Num">1</div>
+                  <div class="step-body">
+                    <div class="step-title">Verify Your Phone Number</div>
+                    <div class="step-desc">We'll send a 6-digit code to your registered mobile number +91-XXXXX-12345</div>
+                    <div class="step-action"><button class="btn-xs" id="sendOtpBtn" onclick="sendOtp()">Send OTP</button></div>
+                  </div>
+                </div>
+                <div class="twofa-step" id="step2Box" style="opacity:.4;">
+                  <div class="step-num locked" id="step2Num">2</div>
+                  <div class="step-body">
+                    <div class="step-title">Enter Verification Code</div>
+                    <div class="step-desc">Enter the 6-digit OTP sent to your phone</div>
+                    <div class="otp-row" id="otpRow">
+                      <input class="otp-inp" maxlength="1" oninput="otpMove(this,0)">
+                      <input class="otp-inp" maxlength="1" oninput="otpMove(this,1)">
+                      <input class="otp-inp" maxlength="1" oninput="otpMove(this,2)">
+                      <input class="otp-inp" maxlength="1" oninput="otpMove(this,3)">
+                      <input class="otp-inp" maxlength="1" oninput="otpMove(this,4)">
+                      <input class="otp-inp" maxlength="1" oninput="otpMove(this,5)">
+                    </div>
+                    <div class="step-action"><button class="btn-xs disabled" id="verifyOtpBtn" onclick="verifyOtp()">Verify Code</button></div>
+                  </div>
+                </div>
+                <div class="twofa-step" id="step3Box" style="opacity:.4;">
+                  <div class="step-num locked" id="step3Num">3</div>
+                  <div class="step-body">
+                    <div class="step-title">Save Backup Codes</div>
+                    <div class="step-desc">Store these codes securely. Each can be used once if you lose phone access.</div>
+                    <div class="step-action"><button class="btn-xs disabled" id="backupBtn">Download Backup Codes</button></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Notifications -->
+            <div id="s-notif" class="sp-section" style="display:none;">
+              <div class="sp-title">🔔 Notification Preferences</div>
+              <div class="sp-sub">Control which alerts and updates you receive</div>
+              <div class="setting-row"><div class="sr-left"><div class="sr-label">High Risk Alerts</div><div class="sr-desc">Instant notification for high-risk fraud cases</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="setting-row"><div class="sr-left"><div class="sr-label">WhatsApp Scam Alerts</div><div class="sr-desc">UPI scams and phishing via WhatsApp</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="setting-row"><div class="sr-left"><div class="sr-label">Paytm / PhonePe Fraud</div><div class="sr-desc">Payment gateway anomalies</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="setting-row"><div class="sr-left"><div class="sr-label">Instagram / Snapchat Scams</div><div class="sr-desc">Social media fraud and impersonation</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+              <div class="setting-row"><div class="sr-left"><div class="sr-label">Daily Summary Report</div><div class="sr-desc">Email digest of all cases at 8:00 AM</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="setting-row"><div class="sr-left"><div class="sr-label">Browser Push Notifications</div><div class="sr-desc">Desktop alerts for critical events</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            </div>
+
+            <!-- Software -->
+            <div id="s-software" class="sp-section" style="display:none;">
+              <div class="sp-title">💿 Software & System</div>
+              <div class="sp-sub">Installed components, versions and update status</div>
+              <div class="software-grid">
+                <div class="sw-card"><div class="sw-icon" style="background:rgba(59,130,246,0.15);">🛡️</div><div class="sw-info"><div class="sw-name">FraudShield Core</div><div class="sw-version">v2.4.1 — Current</div><div class="sw-status"><div class="sw-dot" style="background:var(--success)"></div><span style="color:var(--success2)">Up to date</span></div></div></div>
+                <div class="sw-card"><div class="sw-icon" style="background:rgba(168,85,247,0.15);">🤖</div><div class="sw-info"><div class="sw-name">AI Detection Engine</div><div class="sw-version">v5.1.0 — GPT-FS</div><div class="sw-status"><div class="sw-dot" style="background:var(--success)"></div><span style="color:var(--success2)">Active</span></div></div></div>
+                <div class="sw-card"><div class="sw-icon" style="background:rgba(16,185,129,0.15);">📡</div><div class="sw-info"><div class="sw-name">Real-time Monitor</div><div class="sw-version">v3.2.0</div><div class="sw-status"><div class="sw-dot" style="background:var(--success);animation:pulse 1.5s infinite;"></div><span style="color:var(--success2)">Running</span></div></div></div>
+                <div class="sw-card"><div class="sw-icon" style="background:rgba(245,158,11,0.15);">🔑</div><div class="sw-info"><div class="sw-name">Auth Module</div><div class="sw-version">v1.9.2 — Update available</div><div class="sw-status"><div class="sw-dot" style="background:var(--warn)"></div><span style="color:var(--warn2)">Update available</span></div></div></div>
+                <div class="sw-card"><div class="sw-icon" style="background:rgba(239,68,68,0.15);">🗄️</div><div class="sw-info"><div class="sw-name">Database Engine</div><div class="sw-version">PostgreSQL 16.2</div><div class="sw-status"><div class="sw-dot" style="background:var(--success)"></div><span style="color:var(--success2)">Healthy</span></div></div></div>
+                <div class="sw-card"><div class="sw-icon" style="background:rgba(99,179,255,0.1);">🌐</div><div class="sw-info"><div class="sw-name">API Gateway</div><div class="sw-version">v4.0.1 — Nginx</div><div class="sw-status"><div class="sw-dot" style="background:var(--success)"></div><span style="color:var(--success2)">Online</span></div></div></div>
+              </div>
+              <hr class="sp-divider">
+              <div style="display:flex;gap:10px;margin-top:4px;">
+                <button class="btn-sm btn-primary" onclick="showToast('System','Checking for updates…','success')">↻ Check Updates</button>
+                <button class="btn-sm btn-outline" onclick="showToast('System','System diagnostic started','success')">🔧 Run Diagnostics</button>
+              </div>
+            </div>
+
+            <!-- Profile -->
+            <div id="s-profile" class="sp-section" style="display:none;">
+              <div class="sp-title">👤 Profile Settings</div>
+              <div class="sp-sub">Manage your personal information and preferences</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;">
+                <div><div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;">Full Name</div><input class="inp" value="Golu Sharma" style="margin-bottom:0;"></div>
+                <div><div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;">Role</div><input class="inp" value="Fraud Analyst" style="margin-bottom:0;"></div>
+                <div><div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;">Email</div><input class="inp" value="golu@fraudshield.in" style="margin-bottom:0;"></div>
+                <div><div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;">Phone</div><input class="inp" value="+91-XXXXX-12345" style="margin-bottom:0;"></div>
+              </div>
+              <button class="btn-sm btn-primary" onclick="showToast('Profile','Profile updated successfully','success')">Save Changes</button>
+            </div>
+
+            <!-- API Keys -->
+            <div id="s-api" class="sp-section" style="display:none;">
+              <div class="sp-title">⚡ API Keys</div>
+              <div class="sp-sub">Manage API access for third-party integrations</div>
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><div style="font-size:13px;font-weight:600;">Production Key</div><span class="badge cleared">Active</span></div>
+                  <div class="mono" style="font-size:12px;color:var(--text3);">fs_live_••••••••••••••••••••••••••••4a2f</div>
+                  <div style="display:flex;gap:8px;margin-top:10px;"><button class="btn-xs" onclick="showToast('API','Key copied to clipboard','success')">Copy</button><button class="btn-xs" style="background:rgba(239,68,68,0.2);color:var(--danger2);" onclick="showToast('API','Key regenerated','success')">Regenerate</button></div>
+                </div>
+                <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><div style="font-size:13px;font-weight:600;">Sandbox Key</div><span class="badge pending">Test</span></div>
+                  <div class="mono" style="font-size:12px;color:var(--text3);">fs_test_••••••••••••••••••••••••••••8c1e</div>
+                  <div style="display:flex;gap:8px;margin-top:10px;"><button class="btn-xs" onclick="showToast('API','Test key copied','success')">Copy</button></div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main-wrap -->
+
+  <footer>
+    <div class="ft-status"><div class="ft-dot"></div> All systems operational · v2.4.1</div>
+    <div id="liveTime2" style="color:var(--text3);font-size:12px;"></div>
+    <div>© 2026 FraudShield Detection System</div>
+  </footer>
+</div>
+
+<!-- ════════════ SCRIPTS ════════════ -->
+<script>
+// ——— STATE ———
+let selType=null,captchaDone=false,alertPlatformFilter='All';
+let feedPaused=false;
+let chartsBuilt=false;
+let analyticsBuilt=false;
+let tfa={otpSent:false,otpVerified:false,enabled:false};
+let currentSettingsTab='s-security';
+
+// ——— FRAUD DATA ———
+const fraudData=[
+  {id:'FS-8821',platform:'WhatsApp',type:'UPI Scam',amount:'₹45,000',risk:'high',status:'blocked',time:'2m ago',victim:'+91-98765-XXXXX',method:'AI Pattern Match'},
+  {id:'FS-8820',platform:'Paytm',type:'Phishing',amount:'₹12,500',risk:'high',status:'blocked',time:'8m ago',victim:'user@paytm.com',method:'URL Analysis'},
+  {id:'FS-8819',platform:'PhonePe',type:'Account Takeover',amount:'₹87,000',risk:'high',status:'pending',time:'15m ago',victim:'+91-77889-XXXXX',method:'Behaviour AI'},
+  {id:'FS-8818',platform:'GPay',type:'Fake OTP',amount:'₹6,200',risk:'med',status:'pending',time:'22m ago',victim:'victim@gmail.com',method:'OTP Anomaly'},
+  {id:'FS-8817',platform:'WhatsApp',type:'Money Mule',amount:'₹1,30,000',risk:'high',status:'blocked',time:'35m ago',victim:'+91-91234-XXXXX',method:'Graph Analysis'},
+  {id:'FS-8816',platform:'Paytm',type:'KYC Fraud',amount:'₹3,800',risk:'low',status:'cleared',time:'51m ago',victim:'kyc_victim@email',method:'Manual Review'},
+  {id:'FS-8815',platform:'PhonePe',type:'SIM Swap',amount:'₹22,000',risk:'med',status:'blocked',time:'1h ago',victim:'+91-80000-XXXXX',method:'Telecom Alert'},
+  {id:'FS-8814',platform:'WhatsApp',type:'Lottery Scam',amount:'₹75,000',risk:'high',status:'pending',time:'2h ago',victim:'+91-70707-XXXXX',method:'NLP Detection'},
+  {id:'FS-8813',platform:'Instagram',type:'Fake Influencer',amount:'₹8,500',risk:'med',status:'blocked',time:'2h ago',victim:'user_insta123',method:'Account Analysis'},
+  {id:'FS-8812',platform:'Snapchat',type:'Sextortion',amount:'₹50,000',risk:'high',status:'investigating',time:'3h ago',victim:'snap_victim_x',method:'Report Pattern'},
+  {id:'FS-8811',platform:'Instagram',type:'Investment Scam',amount:'₹2,10,000',risk:'high',status:'blocked',time:'3h ago',victim:'ig_investor99',method:'AI Confidence 98%'},
+  {id:'FS-8810',platform:'Snapchat',type:'Gift Card Scam',amount:'₹15,000',risk:'med',status:'pending',time:'4h ago',victim:'snap_teen_xyz',method:'Keyword Match'},
+];
+
+const appMap={
+  'WhatsApp':{dot:'dot-wa',short:'WA',color:'#25D366'},
+  'Paytm':{dot:'dot-pt',short:'PT',color:'#00BAF2'},
+  'PhonePe':{dot:'dot-pp',short:'PP',color:'#a855f7'},
+  'GPay':{dot:'dot-gpay',short:'G$',color:'#1a73e8'},
+  'Instagram':{dot:'dot-ig',short:'IG',color:'#e1306c'},
+  'Snapchat':{dot:'dot-sc',short:'SC',color:'#FFFC00'},
+};
+
+// ——— LOGIN ———
+function checkLogin(){
+  const u=document.getElementById('username').value.trim();
+  const p=document.getElementById('password').value;
+  if(u==='golu'&&p==='golu@123'){
+    document.getElementById('loginPage').style.display='none';
+    document.getElementById('verifyPage').style.display='flex';
+  } else {
+    showToast('Login Failed','Invalid credentials. Try: golu / golu@123','warn');
+  }
+}
+function googleLogin(){
+  document.getElementById('loginPage').style.display='none';
+  document.getElementById('verifyPage').style.display='flex';
+}
+
+// ——— VERIFY ———
+function toggleCaptcha(){
+  captchaDone=!captchaDone;
+  const el=document.getElementById('captchaCheck');
+  el.classList.toggle('done',captchaDone);
+  el.innerHTML=captchaDone?'✓':'';
+}
+function selectType(t){
+  selType=t;
+  document.getElementById('btnHuman').classList.toggle('selected',t==='human');
+  document.getElementById('btnRobot').classList.toggle('selected',t==='robot');
+}
+function verifyUser(){
+  if(!captchaDone){showToast('Verify','Please complete the reCAPTCHA','warn');return;}
+  if(selType==='robot'){showToast('Denied','Robot access not permitted 🤖','danger');return;}
+  if(!selType){showToast('Verify','Please select Human or Robot','warn');return;}
+  document.getElementById('verifyPage').style.display='none';
+  document.getElementById('dashboard').style.display='block';
+  initDashboard();
+}
+
+// ——— DASHBOARD INIT ———
+function initDashboard(){
+  updateTime();
+  setInterval(updateTime,1000);
+  renderTable('all');
+  renderBlockedTable();
+  renderPendingTable();
+  renderAlertGrid('All');
+  buildCharts();
+  buildRiskList();
+  startLiveFeed();
+  setTimeout(triggerAlert,2500);
+  setInterval(()=>{if(Math.random()>.6)triggerAlert();},11000);
+  setInterval(liveUpdate,3500);
+}
+
+function updateTime(){
+  const n=new Date();
+  const s='Live · '+n.toLocaleDateString('en-IN',{weekday:'short',month:'short',day:'numeric'})+' · '+n.toLocaleTimeString('en-IN');
+  const el=document.getElementById('liveTime');
+  const el2=document.getElementById('liveTime2');
+  if(el)el.textContent=s;
+  if(el2)el2.textContent=n.toLocaleTimeString('en-IN');
+}
+
+// ——— NAVIGATION ———
+function navTo(pageId){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const target=document.getElementById('page-'+pageId);
+  if(target)target.classList.add('active');
+  document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('active'));
+  document.querySelectorAll('[data-page="'+pageId+'"]').forEach(i=>i.classList.add('active'));
+  // Lazy build analytics
+  if(pageId==='analytics'&&!analyticsBuilt){buildAnalyticsCharts();analyticsBuilt=true;}
+  const d=document.getElementById('analyticsDate');
+  if(d)d.textContent='Report generated: '+new Date().toLocaleString('en-IN');
+}
+
+// ——— TABLE (DASHBOARD) ———
+function renderTable(filter){
+  const body=document.getElementById('tableBody');
+  const rows=fraudData.filter(d=>{
+    if(filter==='all')return true;
+    if(filter==='high')return d.risk==='high';
+    if(filter==='blocked')return d.status==='blocked';
+    if(filter==='pending')return d.status==='pending';
+    return true;
+  });
+  body.innerHTML=rows.map(d=>{
+    const app=appMap[d.platform]||{dot:'dot-wa',short:'?'};
+    return `<tr onclick="openAlertModal('${d.id}')" style="cursor:pointer;">
+      <td class="mono">${d.id}</td>
+      <td><div class="app-icon"><div class="app-dot ${app.dot}">${app.short}</div>${d.platform}</div></td>
+      <td>${d.type}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:13px;">${d.amount}</td>
+      <td><span class="badge ${d.risk}">${d.risk.toUpperCase()}</span></td>
+      <td><span class="badge ${d.status}">${d.status}</span></td>
+      <td style="color:var(--text3);font-size:12px;">${d.time}</td>
+      <td><button class="btn-xs" onclick="event.stopPropagation();openAlertModal('${d.id}')">View</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function filterTable(f,el){
+  document.querySelectorAll('.filter-pill').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderTable(f);
+}
+
+// ——— BLOCKED TABLE ———
+function renderBlockedTable(){
+  const blocked=fraudData.filter(d=>d.status==='blocked');
+  const body=document.getElementById('blockedTableBody');
+  if(!body)return;
+  body.innerHTML=blocked.map(d=>{
+    const app=appMap[d.platform]||{dot:'dot-wa',short:'?'};
+    const methods=['AI Detection','Pattern Match','Behavior AI','Graph Analysis','Manual Block'];
+    return `<tr>
+      <td class="mono">${d.id}</td>
+      <td><div class="app-icon"><div class="app-dot ${app.dot}">${app.short}</div>${d.platform}</div></td>
+      <td>${d.type}</td>
+      <td style="font-family:'JetBrains Mono',monospace;color:var(--success2);">${d.amount}</td>
+      <td>${d.method}</td>
+      <td style="color:var(--text3);font-size:12px;">${d.time}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ——— PENDING TABLE ———
+function renderPendingTable(){
+  const pend=fraudData.filter(d=>d.status==='pending'||d.status==='investigating');
+  const body=document.getElementById('pendingTableBody');
+  if(!body)return;
+  body.innerHTML=pend.map(d=>{
+    const app=appMap[d.platform]||{dot:'dot-wa',short:'?'};
+    const score=d.risk==='high'?Math.floor(75+Math.random()*20):Math.floor(40+Math.random()*30);
+    return `<tr>
+      <td class="mono">${d.id}</td>
+      <td><div class="app-icon"><div class="app-dot ${app.dot}">${app.short}</div>${d.platform}</div></td>
+      <td>${d.type}</td>
+      <td style="font-family:'JetBrains Mono',monospace;">${d.amount}</td>
+      <td><span class="badge ${d.risk}">${score}%</span></td>
+      <td style="color:var(--text3);font-size:12px;">${d.time}</td>
+      <td style="display:flex;gap:6px;"><button class="btn-xs" style="background:var(--success);" onclick="resolveCase(this,'${d.id}','approve')">✓</button><button class="btn-xs" style="background:rgba(239,68,68,0.3);color:var(--danger2);" onclick="resolveCase(this,'${d.id}','reject')">✗</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function resolveCase(btn,id,action){
+  btn.closest('tr').style.opacity='0.4';
+  setTimeout(()=>btn.closest('tr').remove(),600);
+  showToast('Case '+id,action==='approve'?'Case approved and cleared ✓':'Case rejected and flagged ✗',action==='approve'?'success':'danger');
+}
+
+// ——— ALERT GRID ———
+function renderAlertGrid(plat){
+  alertPlatformFilter=plat;
+  const grid=document.getElementById('alertGrid');
+  if(!grid)return;
+  const items=plat==='All'?fraudData:fraudData.filter(d=>d.platform===plat);
+  grid.innerHTML=items.map(d=>{
+    const app=appMap[d.platform]||{dot:'dot-wa',short:'?',color:'#888'};
+    const riskClass=d.risk==='high'?'high-risk':d.risk==='med'?'med-risk':'low-risk';
+    return `<div class="alert-item ${riskClass}" onclick="openAlertModal('${d.id}')">
+      <div class="ai-head">
+        <div class="ai-platform"><div class="app-dot ${app.dot}">${app.short}</div>${d.platform}</div>
+        <div class="ai-time">${d.time}</div>
+      </div>
+      <div class="ai-title">${d.type}</div>
+      <div class="ai-desc">Victim: ${d.victim} · Method: ${d.method}</div>
+      <div class="ai-footer">
+        <div class="ai-amount">${d.amount}</div>
+        <div style="display:flex;gap:6px;"><span class="badge ${d.risk}">${d.risk.toUpperCase()}</span><span class="badge ${d.status}">${d.status}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+  if(!items.length)grid.innerHTML='<div style="color:var(--text3);padding:40px;text-align:center;grid-column:1/-1;">No alerts for this platform</div>';
+}
+
+function filterPlatformTab(el,plat){
+  document.querySelectorAll('.plat-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderAlertGrid(plat);
+}
+
+function filterPlatform(plat){
+  setTimeout(()=>{
+    document.querySelectorAll('.plat-tab').forEach(t=>{
+      t.classList.toggle('active',t.dataset.plat===plat);
+    });
+    renderAlertGrid(plat);
+  },100);
+}
+
+function markAllRead(){
+  showToast('Alerts','All alerts marked as read','success');
+  document.getElementById('sbBadgeAlerts').textContent='0';
+  document.getElementById('allCount').textContent='0';
+}
+
+// ——— MODAL ———
+function openAlertModal(id){
+  const d=fraudData.find(x=>x.id===id);
+  if(!d)return;
+  const app=appMap[d.platform]||{dot:'dot-wa',short:'?'};
+  document.getElementById('modalContent').innerHTML=`
+    <div class="modal-head">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+          <div class="app-dot ${app.dot}" style="width:32px;height:32px;font-size:13px;">${app.short}</div>
+          <div class="modal-title">${d.type} — ${d.id}</div>
+        </div>
+        <div style="font-size:12px;color:var(--text3);">${d.platform} · ${d.time}</div>
+      </div>
+      <button class="modal-close" onclick="document.getElementById('alertModal').classList.remove('show')">×</button>
+    </div>
+    <div class="modal-grid">
+      <div class="modal-field"><div class="mf-label">Amount at Risk</div><div class="mf-value" style="color:var(--danger2)">${d.amount}</div></div>
+      <div class="modal-field"><div class="mf-label">Risk Level</div><div class="mf-value"><span class="badge ${d.risk}">${d.risk.toUpperCase()}</span></div></div>
+      <div class="modal-field"><div class="mf-label">Status</div><div class="mf-value"><span class="badge ${d.status}">${d.status}</span></div></div>
+      <div class="modal-field"><div class="mf-label">Detection Method</div><div class="mf-value" style="font-size:12px;color:var(--text2)">${d.method}</div></div>
+      <div class="modal-field" style="grid-column:1/-1;"><div class="mf-label">Victim Identifier</div><div class="mf-value" style="color:var(--text2)">${d.victim}</div></div>
+    </div>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:12px;color:var(--text2);line-height:1.6;">
+      <span style="color:var(--warn2);font-weight:600;">⚠ AI Analysis:</span> This case was flagged by the FraudShield AI engine with high confidence. The transaction pattern matches known fraud vectors for ${d.type}. Immediate action is recommended.
+    </div>
+    <div class="modal-actions">
+      <button class="btn-sm btn-success" onclick="showToast('Case ${d.id}','Marked as cleared ✓','success');document.getElementById('alertModal').classList.remove('show')">✓ Clear Case</button>
+      <button class="btn-sm btn-danger" onclick="showToast('Case ${d.id}','Escalated to senior analyst','danger');document.getElementById('alertModal').classList.remove('show')">⬆ Escalate</button>
+      <button class="btn-sm btn-outline" onclick="document.getElementById('alertModal').classList.remove('show')">Close</button>
+    </div>`;
+  document.getElementById('alertModal').classList.add('show');
+}
+document.getElementById('alertModal').addEventListener('click',function(e){if(e.target===this)this.classList.remove('show');});
+
+// ——— CHARTS ———
+let chartsObj={};
+function buildCharts(){
+  if(chartsBuilt)return;
+  chartsBuilt=true;
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  chartsObj.trend=new Chart(document.getElementById('trendChart'),{
+    type:'line',
+    data:{labels:days,datasets:[
+      {label:'WhatsApp',data:[42,58,51,67,74,89,95],borderColor:'#25D366',backgroundColor:'rgba(37,211,102,0.07)',tension:.4,pointRadius:2,borderWidth:2},
+      {label:'Paytm',data:[30,44,38,52,61,70,73],borderColor:'#00BAF2',backgroundColor:'rgba(0,186,242,0.05)',tension:.4,pointRadius:2,borderWidth:2},
+      {label:'PhonePe',data:[22,35,29,40,48,55,61],borderColor:'#a855f7',backgroundColor:'rgba(168,85,247,0.05)',tension:.4,pointRadius:2,borderWidth:2},
+      {label:'GPay',data:[15,22,18,28,33,41,45],borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,0.05)',tension:.4,pointRadius:2,borderWidth:2},
+      {label:'Instagram',data:[8,14,11,19,24,30,34],borderColor:'#e1306c',backgroundColor:'rgba(225,48,108,0.04)',tension:.4,pointRadius:2,borderWidth:2},
+      {label:'Snapchat',data:[5,9,7,12,15,20,22],borderColor:'#FFFC00',backgroundColor:'rgba(255,252,0,0.03)',tension:.4,pointRadius:2,borderWidth:2},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{color:'#64748b',font:{size:10}}},y:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{color:'#64748b',font:{size:10}}}}}
+  });
+  chartsObj.pie=new Chart(document.getElementById('pieChart'),{
+    type:'doughnut',
+    data:{labels:['WhatsApp','Paytm','PhonePe','GPay','Instagram','Snapchat'],datasets:[{data:[32,22,18,12,10,6],backgroundColor:['#25D366','#00BAF2','#a855f7','#3b82f6','#e1306c','#f59e0b'],borderWidth:0,hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'72%',plugins:{legend:{display:false}}}
+  });
+  chartsObj.bar=new Chart(document.getElementById('barChart'),{
+    type:'bar',
+    data:{labels:['UPI Scam','Phishing','Acct Takeover','Fake OTP','Money Mule','SIM Swap'],datasets:[{data:[285,210,178,134,89,62],backgroundColor:['rgba(239,68,68,0.7)','rgba(245,158,11,0.7)','rgba(168,85,247,0.7)','rgba(59,130,246,0.7)','rgba(16,185,129,0.7)','rgba(234,179,8,0.7)'],borderRadius:4,borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#64748b',font:{size:9}}},y:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{color:'#64748b',font:{size:9}}}}}
+  });
+}
+
+function buildAnalyticsCharts(){
+  new Chart(document.getElementById('analyticsBarChart'),{
+    type:'bar',
+    data:{
+      labels:['WhatsApp','Paytm','PhonePe','GPay','Instagram','Snapchat'],
+      datasets:[
+        {label:'Blocked',data:[341,241,198,130,98,62],backgroundColor:'rgba(16,185,129,0.65)',borderRadius:4,borderWidth:0},
+        {label:'Pending',data:[71,46,33,18,26,20],backgroundColor:'rgba(245,158,11,0.65)',borderRadius:4,borderWidth:0},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#94a3b8',font:{size:11}}}},scales:{x:{grid:{display:false},ticks:{color:'#64748b',font:{size:11}},stacked:false},y:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{color:'#64748b',font:{size:10}}}}}
+  });
+  new Chart(document.getElementById('analyticsDonut'),{
+    type:'doughnut',
+    data:{labels:['UPI Scam','Phishing','Acct Takeover','Fake OTP','Money Mule','SIM Swap','Sextortion'],datasets:[{data:[285,210,178,134,89,62,34],backgroundColor:['#ef4444','#f59e0b','#a855f7','#3b82f6','#10b981','#ec4899','#f97316'],borderWidth:0,hoverOffset:8}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'right',labels:{color:'#94a3b8',font:{size:10},boxWidth:10}}}}
+  });
+  // Spark bars
+  const sparkData={sparkWA:[42,58,51,67,74,89,95],sparkPT:[30,44,38,52,61,70,73],sparkPP:[22,35,29,40,48,55,61],sparkGP:[15,22,18,28,33,41,45],sparkIG:[8,14,11,19,24,30,34],sparkSC:[5,9,7,12,15,20,22]};
+  Object.keys(sparkData).forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el)return;
+    const max=Math.max(...sparkData[id]);
+    el.innerHTML=sparkData[id].map(v=>`<div class="spark-bar" style="height:${Math.round(v/max*28)+2}px;background:rgba(59,130,246,${0.3+v/max*0.6});"></div>`).join('');
+  });
+  // Heatmap
+  const hm=document.getElementById('heatmap');
+  if(hm){
+    const hours=Array.from({length:24},()=>Math.random());
+    const maxH=Math.max(...hours);
+    hm.innerHTML=hours.map((v,i)=>{
+      const intensity=v/maxH;
+      const color=intensity>0.7?`rgba(239,68,68,${intensity})`:intensity>0.4?`rgba(245,158,11,${intensity})`:`rgba(59,130,246,${intensity})`;
+      return `<div title="${i}:00 — ${Math.round(intensity*100)}% activity" style="height:40px;border-radius:4px;background:${color};display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;"><span style="font-size:8px;color:rgba(255,255,255,0.6);">${i}</span></div>`;
+    }).join('');
+  }
+}
+
+function buildRiskList(){
+  const items=[
+    {name:'WhatsApp Scam Network',score:94,color:'var(--danger2)'},
+    {name:'Paytm KYC Bypass',score:78,color:'var(--warn2)'},
+    {name:'Instagram Investment Scam',score:73,color:'var(--warn2)'},
+    {name:'PhonePe SIM Swap',score:67,color:'var(--accent2)'},
+    {name:'Snapchat Sextortion',score:58,color:'var(--purple2)'},
+    {name:'GPay Phishing Ring',score:44,color:'var(--success2)'},
+  ];
+  document.getElementById('riskList').innerHTML=items.map(i=>`
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;">
+        <span style="color:var(--text2)">${i.name}</span>
+        <span style="color:${i.color};font-weight:600;font-family:'JetBrains Mono',monospace">${i.score}</span>
+      </div>
+      <div style="height:3px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;">
+        <div style="height:3px;width:${i.score}%;background:${i.color};border-radius:3px;"></div>
+      </div>
+    </div>`).join('');
+}
+
+// ——— LIVE FEED ———
+const liveEvents=[
+  {platform:'WhatsApp',type:'UPI Fraud Attempt',desc:'₹32,000 transfer to unknown acc blocked',amount:'₹32,000',risk:'high'},
+  {platform:'Paytm',type:'Phishing URL',desc:'Fake Paytm login page intercepted',amount:'₹8,500',risk:'med'},
+  {platform:'Instagram',type:'Fake DM Scam',desc:'Investment fraud DM from cloned account',amount:'₹14,000',risk:'high'},
+  {platform:'PhonePe',type:'OTP Theft',desc:'Suspicious OTP request from new device',amount:'₹25,000',risk:'high'},
+  {platform:'Snapchat',type:'Gift Card Fraud',desc:'Gift card redemption scam detected',amount:'₹5,000',risk:'low'},
+  {platform:'GPay',type:'Split Pay Abuse',desc:'Unusual split-payment pattern flagged',amount:'₹9,200',risk:'med'},
+  {platform:'WhatsApp',type:'Vishing Call',desc:'Voice phishing attempt via WA call',amount:'₹60,000',risk:'high'},
+  {platform:'Paytm',type:'Fake QR Code',desc:'Malicious QR code payment blocked',amount:'₹3,800',risk:'low'},
+];
+let feedInterval;
+function startLiveFeed(){
+  appendFeedItem();
+  feedInterval=setInterval(()=>{if(!feedPaused)appendFeedItem();},2800);
+}
+function appendFeedItem(){
+  const wrap=document.getElementById('liveFeedWrap');
+  if(!wrap)return;
+  const e=liveEvents[Math.floor(Math.random()*liveEvents.length)];
+  const app=appMap[e.platform]||{dot:'dot-wa',short:'?',color:'#888'};
+  const el=document.createElement('div');
+  el.className='feed-item';
+  el.innerHTML=`
+    <div class="fi-platform"><div class="app-dot ${app.dot}" style="width:36px;height:36px;font-size:13px;border-radius:10px;">${app.short}</div></div>
+    <div class="fi-body">
+      <div class="fi-title">${e.type}</div>
+      <div class="fi-desc">${e.platform} · ${e.desc}</div>
+    </div>
+    <div class="fi-right">
+      <div class="fi-amount" style="color:var(--danger2)">${e.amount}</div>
+      <div class="fi-time">${new Date().toLocaleTimeString('en-IN')}</div>
+      <span class="badge ${e.risk}" style="margin-top:4px;">${e.risk.toUpperCase()}</span>
+    </div>`;
+  wrap.insertBefore(el,wrap.firstChild);
+  if(wrap.children.length>30)wrap.removeChild(wrap.lastChild);
+}
+function toggleFeedPause(){
+  feedPaused=!feedPaused;
+  document.getElementById('pauseBtn').textContent=feedPaused?'▶ Resume':'⏸ Pause';
+}
+
+// ——— LIVE UPDATES ———
+function liveUpdate(){
+  const tc=document.getElementById('totalCases');
+  const bl=document.getElementById('blocked');
+  const pn=document.getElementById('pending');
+  if(tc)tc.textContent=(parseInt(tc.textContent.replace(/,/g,''))+Math.floor(Math.random()*2)).toLocaleString('en-IN');
+  if(bl&&Math.random()>.5)bl.textContent=(parseInt(bl.textContent)+1).toString();
+  if(pn){
+    const p=parseInt(pn.textContent);
+    pn.textContent=Math.max(0,p+(Math.random()>.6?1:-1));
+    const badge=document.getElementById('sbBadgePending');
+    if(badge)badge.textContent=pn.textContent;
+  }
+}
+
+// ——— ALERTS / TOAST ———
+const alertMessages=[
+  {title:'🚨 High Risk — UPI Scam',body:'WhatsApp: ₹45,000 transfer attempt flagged. Case FS-8821.'},
+  {title:'🚨 Phishing Blocked',body:'Paytm: Fake login page intercepted. User credentials protected.'},
+  {title:'⚠ Account Takeover',body:'PhonePe: Multiple failed OTP attempts on acc ending 7821.'},
+  {title:'🚨 Money Mule Network',body:'GPay: ₹1.2L split across 8 accounts in 4 min. AI: 97%.'},
+  {title:'⚠ Instagram Scam',body:'Fake influencer DM investment scam. 18 users targeted.'},
+  {title:'🚨 Snapchat Alert',body:'Sextortion scheme detected. Pattern matched known threat actor.'},
+];
+function triggerAlert(){
+  const m=alertMessages[Math.floor(Math.random()*alertMessages.length)];
+  showToast(m.title,m.body,'danger');
+}
+function showToast(title,body,type='danger'){
+  const c=document.getElementById('toastContainer');
+  const t=document.createElement('div');
+  t.className='toast '+(type==='warn'?'warn':type==='success'?'success':'');
+  const icon=type==='success'?'✅':type==='warn'?'⚠':'🚨';
+  t.innerHTML=`<div class="toast-head"><div class="toast-title">${icon} ${title}</div><button class="toast-close" onclick="this.closest('.toast').remove()">×</button></div><div class="toast-body">${body}</div><div class="toast-time">${new Date().toLocaleTimeString('en-IN')}</div>`;
+  c.appendChild(t);
+  setTimeout(()=>t.remove(),6000);
+}
+
+// ——— SETTINGS ———
+function switchSettingsTab(el,tabId){
+  document.querySelectorAll('.sn-item').forEach(i=>i.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.sp-section').forEach(s=>s.style.display='none');
+  document.getElementById(tabId).style.display='block';
+  currentSettingsTab=tabId;
+}
+
+// ——— 2FA ———
+function toggle2FA(){
+  const toggle=document.getElementById('tfaToggle');
+  if(!tfa.enabled){
+    toggle.classList.add('on');
+    document.getElementById('tfaStatus').textContent='Setting up…';
+    document.getElementById('tfaStatus').style.color='var(--warn2)';
+    showToast('2FA','Follow the steps below to enable 2FA','warn');
+  } else {
+    toggle.classList.remove('on');
+    tfa={otpSent:false,otpVerified:false,enabled:false};
+    document.getElementById('tfaStatus').textContent='Disabled';
+    document.getElementById('tfaStatus').style.color='var(--danger2)';
+    document.getElementById('step1Num').classList.remove('done');
+    document.getElementById('step2Num').classList.remove('done');
+    document.getElementById('step2Num').classList.add('locked');
+    document.getElementById('step3Num').classList.add('locked');
+    document.getElementById('step2Box').style.opacity='.4';
+    document.getElementById('step3Box').style.opacity='.4';
+    document.getElementById('sendOtpBtn').classList.remove('disabled');
+    document.getElementById('sendOtpBtn').textContent='Send OTP';
+    document.getElementById('verifyOtpBtn').classList.add('disabled');
+    document.getElementById('backupBtn').classList.add('disabled');
+    showToast('2FA','Two-step verification has been disabled','warn');
+  }
+}
+function sendOtp(){
+  if(tfa.otpSent)return;
+  tfa.otpSent=true;
+  const btn=document.getElementById('sendOtpBtn');
+  btn.textContent='Sent ✓';btn.classList.add('disabled');
+  document.getElementById('step2Box').style.opacity='1';
+  document.getElementById('step2Num').classList.remove('locked');
+  document.getElementById('step1Num').classList.add('done');
+  document.getElementById('step1Num').textContent='✓';
+  document.getElementById('verifyOtpBtn').classList.remove('disabled');
+  showToast('OTP Sent','6-digit code sent to +91-XXXXX-12345','success');
+}
+function otpMove(el,idx){
+  const inputs=document.querySelectorAll('.otp-inp');
+  if(el.value&&idx<5)inputs[idx+1].focus();
+  const filled=[...inputs].every(i=>i.value.length===1);
+  if(filled){document.getElementById('verifyOtpBtn').style.background='var(--success)';}
+}
+function verifyOtp(){
+  if(!tfa.otpSent)return;
+  tfa.otpVerified=true;
+  document.getElementById('step2Num').classList.remove('locked');
+  document.getElementById('step2Num').classList.add('done');
+  document.getElementById('step2Num').textContent='✓';
+  document.getElementById('step3Box').style.opacity='1';
+  document.getElementById('step3Num').classList.remove('locked');
+  document.getElementById('step3Num').classList.add('done');
+  document.getElementById('step3Num').textContent='✓';
+  document.getElementById('backupBtn').classList.remove('disabled');
+  tfa.enabled=true;
+  document.getElementById('tfaStatus').textContent='Enabled';
+  document.getElementById('tfaStatus').style.color='var(--success2)';
+  showToast('2FA Enabled','Two-step verification is now active ✓','success');
+}
+
+// ——— LOGOUT ———
+function logout(){
+  document.getElementById('dashboard').style.display='none';
+  document.getElementById('loginPage').style.display='flex';
+  document.getElementById('username').value='';
+  document.getElementById('password').value='';
+  selType=null;captchaDone=false;
+  document.getElementById('captchaCheck').classList.remove('done');
+  document.getElementById('captchaCheck').innerHTML='';
+  document.getElementById('btnHuman').classList.remove('selected');
+  document.getElementById('btnRobot').classList.remove('selected');
+  chartsBuilt=false;analyticsBuilt=false;
+  clearInterval(feedInterval);
+}
+
+// Notification permission
+if(window.Notification&&Notification.permission==='default')Notification.requestPermission();
+</script>
+</body>
+</html>
